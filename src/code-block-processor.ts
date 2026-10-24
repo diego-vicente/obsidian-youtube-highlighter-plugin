@@ -13,6 +13,7 @@ import {TranscriptSettingsModal} from "./transcript-settings-modal";
 import type {VideoDataStore, SyncLogEntry} from "./video-data-store";
 import {secondsToTimestamp} from "./utils/time";
 import {markPublishDirty, onPublishDirtyChange, isPublishDirty} from "./publish-sync";
+import {createTranscriptSearch} from "./transcript-search";
 
 /** CSS class names used by the code block processor. */
 /** Build timestamp injected by esbuild at compile time. */
@@ -197,6 +198,11 @@ async function renderWidget(
 			plugin.app, onHighlightChange,
 		);
 
+		// Search handle — initialised later once the toolbar exists, but
+		// referenced by the re-render closures below (which only run on
+		// user interaction, never synchronously).
+		let searchHandle: ReturnType<typeof createTranscriptSearch> | null = null;
+
 		/** Re-renders transcript and re-applies highlights with current data. */
 		const rerenderTranscript = (): void => {
 			const latestData = store.get(videoId);
@@ -210,6 +216,8 @@ async function renderWidget(
 				transcriptView.containerEl, newEntrySpanMap, entries, videoId, store,
 				plugin.app, onHighlightChange,
 			);
+
+			searchHandle?.refresh();
 		};
 
 		// 5. Render annotations panel and toolbar.
@@ -257,6 +265,8 @@ async function renderWidget(
 					plugin.app, onHighlightChange,
 				);
 			}
+
+			searchHandle?.refresh();
 		};
 
 		const onAnnotationChange = (): void => {
@@ -268,6 +278,18 @@ async function renderWidget(
 			highlightHandle, onSettingsButtonClick, transcriptView, onBreakToggle,
 			onDisplayModeToggle, onAnnotationChange,
 		);
+
+		// 6. Set up transcript search (button in toolbar, dedicated search row).
+		const toolbarEl = transcriptBodyEl.querySelector(".yt-highlighter-toolbar") as HTMLElement | null;
+		if (toolbarEl) {
+			searchHandle = createTranscriptSearch(
+				toolbarEl,
+				transcriptBodyEl,
+				transcriptView,
+				entries,
+				(timestamps) => progressBar.setSearchHitMarkers(timestamps),
+			);
+		}
 
 		// Now that the annotations toolbar exists, wire up the late-bound
 		// callback so the progress bar tick updates the "Go to" button label.

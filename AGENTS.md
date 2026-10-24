@@ -5,6 +5,7 @@
 - Target: Obsidian Community Plugin (TypeScript → bundled JavaScript).
 - Entry point: `main.ts` compiled to `main.js` and loaded by Obsidian.
 - Required release artifacts: `main.js`, `manifest.json`, and optional `styles.css`.
+- See [ARCHITECTURE.md](./ARCHITECTURE.md) for the full module map, data flow, rendering pipeline, and key design decisions.
 
 ## Environment & tooling
 
@@ -246,16 +247,54 @@ this.registerInterval(window.setInterval(() => { /* ... */ }, 1000));
 
 This plugin is a **YouTube Highlighter for Obsidian**. It renders an interactive widget from a custom `youtube-highlights` code block containing:
 
-- An embedded YouTube player (via `youtube-player` npm package)
-- A synced, scrolling transcript below it (karaoke-style, auto-fetched via `youtube-transcript` with manual paste fallback)
-- **Highlighting**: user selects transcript text to mark it; single color, exports as `==...==`
+- An embedded YouTube player (via `youtube-player` npm package on desktop, bridge page on iOS)
+- A synced, scrolling transcript below it (karaoke-style, auto-fetched via Innertube ANDROID client API with manual paste fallback)
+- **Highlighting**: user selects transcript text to mark it (word-level precision); single color, exports as `==...==`
 - **Annotations**: user adds free-text notes at any timestamp; independent from highlights
+- **Paragraph grouping**: configurable separator rules per video + user-placed manual breaks (word-level precision)
 
-Data is stored as JSON in the code block (internal representation — not user-edited). The transcript itself is cached in the plugin data folder, not in the code block. A `convert-to-markdown` command replaces the code block with portable Obsidian markdown (`==highlights==` + `>` blockquote annotations with YouTube timestamp links).
+The code block only stores `{ videoId, title }`. All mutable data (highlights, annotations, settings, breaks) is persisted in `<pluginDir>/data/<videoId>.json` via `VideoDataStore`, avoiding the re-render problem entirely. Transcripts are cached in `<pluginDir>/transcripts/`. A `convert-to-markdown` command replaces the code block with portable Obsidian markdown.
 
-The key architectural challenge is the **re-render problem**: modifying the code block JSON triggers Obsidian to destroy and recreate the rendered element (killing the player). This is mitigated with debounced writes and iframe DOM recycling.
+See [ARCHITECTURE.md](./ARCHITECTURE.md) for the full module map and design details, and [PLAN.md](./PLAN.md) for the original implementation plan.
 
-See [PLAN.md](./PLAN.md) for the full implementation plan, phased delivery, architecture, data types, and risk assessment.
+## Obsidian Publish compatibility
+
+The plugin supports **read-only rendering** on Obsidian Publish sites via a separate `publish.js` bundle and widget-specific CSS in `publish.css`. Visitors see the video player, a progress bar with highlight/annotation markers, and a chronological list of highlights and annotations — but cannot create or edit them.
+
+### How it works
+
+1. **Auto-sync** (`src/publish-sync.ts`): when the user navigates away from a note containing a `youtube-highlights` code block, the plugin enriches the code block JSON with a `publish` key containing the current highlights and annotations. This happens automatically — no manual "prepare for publish" step.
+2. **Compact format**: the enriched code block stays under 5 lines (Obsidian defers rendering of long code blocks outside the viewport). The `publish` key is serialized as a single compact JSON line. No transcript data is embedded.
+3. **Publish renderer** (`src/publish.ts`): a standalone IIFE (~5KB) that registers a `youtube-highlights` code block processor via the Obsidian Publish API (`publish.registerMarkdownCodeBlockProcessor()`). It reads the `publish` key and renders the widget.
+4. **Widget CSS** (`publish.css`): styles for the `yt-pub-*` classes used by the publish renderer. All classes use Obsidian CSS variables (no hardcoded fallbacks needed when a theme like Catppuccin defines them).
+
+### Requirements
+
+- The Publish site must use a **custom domain**. Obsidian's default `publish.obsidian.md` subdomain does not execute `publish.js`.
+- Both `publish.js` and `publish.css` must be at the vault root and published.
+
+### Build
+
+```bash
+npm run build:publish    # builds publish.js (standalone IIFE, no Obsidian deps)
+npm run deploy:css       # merges widget CSS into the vault's publish.css
+npm run build:all        # builds main.js + publish.js + deploys CSS
+```
+
+- `esbuild.publish.mjs` — esbuild config for `publish.js` (separate from the plugin build).
+- `deploy-publish-css.mjs` — merges the repo's `publish.css` (widget-only styles) into the vault's `publish.css` without overwriting the existing theme CSS. Uses a marker comment to find and replace the widget section idempotently. Override the vault path with the `VAULT_PATH` env var.
+
+### CSS deployment
+
+The vault's `publish.css` is typically a merged file containing:
+1. **Theme CSS** — whatever theme the site uses (e.g. Minimal Publish, Catppuccin, custom styles).
+2. **Widget CSS** — the `yt-pub-*` styles appended by `deploy-publish-css.mjs`.
+
+The `deploy:css` script is idempotent: it finds the widget marker comment, strips everything after it, and re-appends the current widget CSS. Theme CSS above the marker is never touched.
+
+### Caching
+
+Obsidian Publish aggressively caches `publish.js` on the CDN. After updating, re-publish the file and hard-refresh (Cmd+Shift+R) to bust the browser cache.
 
 ## References
 

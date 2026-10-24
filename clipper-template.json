@@ -1,0 +1,45 @@
+{
+	"schemaVersion": "0.1.0",
+	"name": "YouTube Highlighter",
+	"behavior": "create",
+	"noteNameFormat": "{{schema:name}}",
+	"path": "Reference/Videos",
+	"noteContentFormat": "```youtube-highlights\n{\"videoId\": \"{{schema:embedUrl|split:\"/\"|last}}\", \"title\": \"{{schema:name|replace:'\\\"':'\\\\\\\"'}}\"}\n```",
+	"properties": [
+		{
+			"name": "aliases",
+			"value": "[\"{{schema:name}} by {{schema:author}}\"]",
+			"type": "multitext"
+		},
+		{
+			"name": "source",
+			"value": "{{url}}",
+			"type": "text"
+		},
+		{
+			"name": "author",
+			"value": "{{schema:author}}",
+			"type": "text"
+		},
+		{
+			"name": "published",
+			"value": "{{schema:uploadDate|date:YYYY-MM-DD}}",
+			"type": "date"
+		},
+		{
+			"name": "created",
+			"value": "{{date}}",
+			"type": "date"
+		},
+		{
+			"name": "tags",
+			"value": "video",
+			"type": "multitext"
+		}
+	],
+	"triggers": [
+		"https://www.youtube.com/watch",
+		"https://youtu.be/",
+		"https://m.youtube.com/watch"
+	]
+}

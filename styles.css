@@ -92,6 +92,19 @@
 	pointer-events: none;
 }
 
+/* Search hit markers: thin lines using the accent colour */
+.yt-highlighter-progress-search-hit {
+	position: absolute;
+	top: 0;
+	width: 2px;
+	height: 100%;
+	background: var(--interactive-accent);
+	border-radius: 1px;
+	transform: translateX(-50%);
+	pointer-events: none;
+	opacity: 0.7;
+}
+
 /* Playhead: current position indicator */
 .yt-highlighter-progress-playhead {
 	position: absolute;
@@ -423,6 +436,130 @@
 	background: hsla(var(--interactive-accent-hsl), 0.2);
 	color: var(--interactive-accent);
 	border-color: var(--interactive-accent);
+}
+
+/* ─── Transcript search ──────────────────────────────────────────── */
+
+/* Toggle button in main toolbar (magnifying glass) */
+.yt-highlighter-search-button {
+	cursor: pointer;
+	font-size: var(--font-ui-medium);
+	background: transparent;
+	color: var(--text-muted);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-s);
+	padding: var(--size-4-1) var(--size-4-3);
+	line-height: 1;
+	transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+
+.yt-highlighter-search-button:hover {
+	color: var(--text-normal);
+	border-color: var(--text-muted);
+}
+
+.yt-highlighter-search-button--active {
+	background: hsla(var(--interactive-accent-hsl), 0.2);
+	color: var(--interactive-accent);
+	border-color: var(--interactive-accent);
+}
+
+/* Dedicated search toolbar row — sits below the main toolbar */
+.yt-highlighter-search-toolbar {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-2);
+	padding: var(--size-4-2) var(--size-4-4);
+	border-top: 1px solid var(--background-modifier-border);
+	background: var(--background-secondary);
+}
+
+.yt-highlighter-search-toolbar--hidden {
+	display: none;
+}
+
+/* Search input */
+.yt-highlighter-search-input {
+	flex: 1;
+	min-width: 0;
+	background: var(--background-primary);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-s);
+	color: var(--text-normal);
+	font-size: var(--font-small);
+	padding: var(--size-4-1) var(--size-4-2);
+	outline: none;
+}
+
+.yt-highlighter-search-input:focus {
+	border-color: var(--interactive-accent);
+}
+
+/* "Highlights" filter toggle */
+.yt-highlighter-search-highlights-only {
+	cursor: pointer;
+	font-size: var(--font-smallest);
+	background: transparent;
+	color: var(--text-muted);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-s);
+	padding: var(--size-4-1) var(--size-4-3);
+	white-space: nowrap;
+	transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+
+.yt-highlighter-search-highlights-only:hover {
+	color: var(--text-normal);
+	border-color: var(--text-muted);
+}
+
+.yt-highlighter-search-highlights-only--active {
+	background: hsla(50, 100%, 50%, 0.3);
+	color: var(--text-normal);
+	border-color: hsla(50, 100%, 50%, 0.5);
+}
+
+/* "N of M" match counter */
+.yt-highlighter-search-count {
+	font-size: var(--font-smallest);
+	color: var(--text-muted);
+	white-space: nowrap;
+	flex-shrink: 0;
+}
+
+/* Prev / next navigation arrows */
+.yt-highlighter-search-nav {
+	cursor: pointer;
+	background: transparent;
+	border: none;
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+	padding: var(--size-4-1);
+	line-height: 1;
+	border-radius: var(--radius-s);
+	transition: color 150ms ease;
+}
+
+.yt-highlighter-search-nav:hover {
+	color: var(--text-normal);
+}
+
+.yt-highlighter-search-nav:disabled {
+	opacity: 0.3;
+	cursor: default;
+}
+
+/* Match highlight within transcript spans */
+.yt-highlighter-search-match {
+	background: var(--text-highlight-bg);
+	border-radius: var(--radius-xs, 2px);
+}
+
+/* Active (focused) match */
+.yt-highlighter-search-match--active {
+	background: var(--interactive-accent);
+	color: var(--text-on-accent);
+	border-radius: var(--radius-xs, 2px);
 }
 
 /* ─── Break mode ─────────────────────────────────────────────────── */

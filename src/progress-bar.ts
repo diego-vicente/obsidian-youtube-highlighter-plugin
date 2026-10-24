@@ -11,6 +11,7 @@ const CSS = {
 	furthestWatched: "yt-highlighter-progress-furthest",
 	highlightRange: "yt-highlighter-progress-highlight",
 	annotationMarker: "yt-highlighter-progress-annotation",
+	searchHitMarker: "yt-highlighter-progress-search-hit",
 	playhead: "yt-highlighter-progress-playhead",
 } as const;
 
@@ -32,6 +33,11 @@ export interface ProgressBar {
 	 * Call after highlights or annotations change.
 	 */
 	updateMarkers(): void;
+	/**
+	 * Show thin vertical markers at the given timestamps (seconds).
+	 * Pass an empty array to clear them.
+	 */
+	setSearchHitMarkers(timestamps: number[]): void;
 	/** Start polling the player for playhead / furthest-watched updates. */
 	startSync(): void;
 	/** Stop polling (e.g. when the widget is destroyed). */
@@ -120,6 +126,23 @@ export function createProgressBar(
 		const leftPercent = toPercent(annotation.timestamp);
 		const el = trackEl.createDiv({cls: CSS.annotationMarker});
 		el.style.left = `${leftPercent}%`;
+	}
+
+	/**
+	 * Renders (or clears) thin vertical markers for transcript search hits.
+	 */
+	function setSearchHitMarkers(timestamps: number[]): void {
+		// Remove existing search markers.
+		trackEl.querySelectorAll(`.${CSS.searchHitMarker}`)
+			.forEach(el => el.remove());
+
+		if (videoDuration <= MIN_DURATION_SECONDS) return;
+
+		for (const time of timestamps) {
+			const leftPercent = toPercent(time);
+			const el = trackEl.createDiv({cls: CSS.searchHitMarker});
+			el.style.left = `${leftPercent}%`;
+		}
 	}
 
 	// ── Playhead + furthest watched ─────────────────────────────────
@@ -227,6 +250,7 @@ export function createProgressBar(
 	return {
 		containerEl,
 		updateMarkers,
+		setSearchHitMarkers,
 		startSync,
 		stopSync,
 	};

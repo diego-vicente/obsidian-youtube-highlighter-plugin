@@ -1,0 +1,55 @@
+{
+	"schemaVersion": "0.1.0",
+	"name": "YouTube Highlighter",
+	"behavior": "create",
+	"noteNameFormat": "{{meta:property:og:title}}",
+	"path": "Reference/Videos",
+	"noteContentFormat": "```youtube-highlights\n{\"videoId\": \"{{meta:property:og:video:url|split:\"/\"|last}}\", \"title\": \"{{meta:property:og:title|replace:'\\\"':'\\\\\\\"'}}\"}\n```",
+	"properties": [
+		{
+			"name": "aliases",
+			"value": "[\"{{meta:property:og:title}} by {{selector:[itemprop=\\\"author\\\"] [itemprop=\\\"name\\\"]?content}}\"]",
+			"type": "multitext"
+		},
+		{
+			"name": "source",
+			"value": "{{url}}",
+			"type": "text"
+		},
+		{
+			"name": "author",
+			"value": "{{selector:[itemprop=\"author\"] [itemprop=\"name\"]?content|wikilink}}",
+			"type": "multitext"
+		},
+		{
+			"name": "cast",
+			"value": "{{selector:[itemprop=\"author\"] [itemprop=\"name\"]?content|wikilink}}",
+			"type": "multitext"
+		},
+		{
+			"name": "image",
+			"value": "https://img.youtube.com/vi/{{meta:property:og:video:url|split:\"/\"|last}}/maxresdefault.jpg",
+			"type": "text"
+		},
+		{
+			"name": "published",
+			"value": "{{published|date:YYYY-MM-DD}}",
+			"type": "date"
+		},
+		{
+			"name": "created",
+			"value": "{{date}}",
+			"type": "date"
+		},
+		{
+			"name": "tags",
+			"value": "video",
+			"type": "multitext"
+		}
+	],
+	"triggers": [
+		"https://www.youtube.com/watch",
+		"https://youtu.be/",
+		"https://m.youtube.com/watch"
+	]
+}
