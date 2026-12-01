@@ -1,90 +1,86 @@
-# Obsidian Sample Plugin
+# YouTube Highlighter
 
-This is a sample plugin for Obsidian (https://obsidian.md).
+Status: in use in the author's vault, under active development. Not published in the Obsidian community plugin list.
 
-This project uses TypeScript to provide type checking and documentation.
-The repo depends on the latest plugin API (obsidian.d.ts) in TypeScript Definition format, which contains TSDoc comments describing what it does.
+Watch YouTube videos inside [Obsidian](https://obsidian.md) with a synced transcript, highlight excerpts, annotate timestamps, and export the result to markdown.
 
-This sample plugin demonstrates some of the basic functionality the plugin API can do.
-- Adds a ribbon icon, which shows a Notice when clicked.
-- Adds a command "Open modal (simple)" which opens a Modal.
-- Adds a plugin setting tab to the settings page.
-- Registers a global click event and output 'click' to the console.
-- Registers a global interval which logs 'setInterval' to the console.
+## What it does
 
-## First time developing plugins?
+A `youtube-highlights` code block renders a widget with:
 
-Quick starting guide for new plugin devs:
+- **An embedded YouTube player.** On iOS the player loads through a bridge page on GitHub Pages (`bridge/index.html`), because YouTube rejects embeds from the app's origin. The playback position is saved and restored.
+- **A synced transcript** that follows playback karaoke-style and seeks when you select a line. It is fetched from YouTube in your preferred language and cached. If the fetch fails, you can paste the transcript by hand.
+- **Highlights.** Select transcript text to highlight it, down to single words. Select a highlight to edit its display text (to fix transcript errors, or add `**bold**`, `*italic*` or `[[wikilinks]]`) or delete it. The original text is kept.
+- **Annotations.** Free-text notes at the current playback time, independent from highlights.
+- **Paragraphs.** Per-video separator rules (plain text or regex, optionally hidden) group the transcript into paragraphs, and break mode lets you add manual breaks at any word.
+- **Toolbar extras.** Transcript search (with a highlights-only filter), a subtitle view with one timestamped line per entry, auto-scroll toggle, a progress bar with highlight and annotation markers, and a jump to the furthest watched position.
+- **Picture-in-picture** on desktop (the ⧉ button), using Electron's `remote` API.
 
-- Check if [someone already developed a plugin for what you want](https://obsidian.md/plugins)! There might be an existing plugin similar enough that you can partner up with.
-- Make a copy of this repo as a template with the "Use this template" button (login to GitHub if you don't see it).
-- Clone your repo to a local development folder. For convenience, you can place this folder in your `.obsidian/plugins/your-plugin-name` folder.
-- Install NodeJS, then run `npm i` in the command line under your repo folder.
-- Run `npm run dev` to compile your plugin from `main.ts` to `main.js`.
-- Make changes to `main.ts` (or create new `.ts` files). Those changes should be automatically compiled into `main.js`.
-- Reload Obsidian to load the new version of your plugin.
-- Enable plugin in settings window.
-- For updates to the Obsidian API run `npm update` in the command line under your repo folder.
+## Installation (from source)
 
-## Releasing new releases
-
-- Update your `manifest.json` with your new version number, such as `1.0.1`, and the minimum Obsidian version required for your latest release.
-- Update your `versions.json` file with `"new-plugin-version": "minimum-obsidian-version"` so older versions of Obsidian can download an older version of your plugin that's compatible.
-- Create new GitHub release using your new version number as the "Tag version". Use the exact version number, don't include a prefix `v`. See here for an example: https://github.com/obsidianmd/obsidian-sample-plugin/releases
-- Upload the files `manifest.json`, `main.js`, `styles.css` as binary attachments. Note: The manifest.json file must be in two places, first the root path of your repository and also in the release.
-- Publish the release.
-
-> You can simplify the version bump process by running `npm version patch`, `npm version minor` or `npm version major` after updating `minAppVersion` manually in `manifest.json`.
-> The command will bump version in `manifest.json` and `package.json`, and add the entry for the new version to `versions.json`
-
-## Adding your plugin to the community plugin list
-
-- Check the [plugin guidelines](https://docs.obsidian.md/Plugins/Releasing/Plugin+guidelines).
-- Publish an initial version.
-- Make sure you have a `README.md` file in the root of your repo.
-- Make a pull request at https://github.com/obsidianmd/obsidian-releases to add your plugin.
-
-## How to use
-
-- Clone this repo.
-- Make sure your NodeJS is at least v16 (`node --version`).
-- `npm i` or `yarn` to install dependencies.
-- `npm run dev` to start compilation in watch mode.
-
-## Manually installing the plugin
-
-- Copy over `main.js`, `styles.css`, `manifest.json` to your vault `VaultFolder/.obsidian/plugins/your-plugin-id/`.
-
-## Improve code quality with eslint
-- [ESLint](https://eslint.org/) is a tool that analyzes your code to quickly find problems. You can run ESLint against your plugin to find common bugs and ways to improve your code. 
-- This project already has eslint preconfigured, you can invoke a check by running`npm run lint`
-- Together with a custom eslint [plugin](https://github.com/obsidianmd/eslint-plugin) for Obsidan specific code guidelines.
-- A GitHub action is preconfigured to automatically lint every commit on all branches.
-
-## Funding URL
-
-You can include funding URLs where people who use your plugin can financially support it.
-
-The simple way is to set the `fundingUrl` field to your link in your `manifest.json` file:
-
-```json
-{
-    "fundingUrl": "https://buymeacoffee.com"
-}
+```bash
+npm ci && npm run build
 ```
 
-If you have multiple URLs, you can also do:
+Copy `main.js`, `manifest.json` and `styles.css` to `<vault>/.obsidian/plugins/youtube-highlighter/`, then enable **YouTube Highlighter** in **Settings → Community plugins**.
 
-```json
-{
-    "fundingUrl": {
-        "Buy Me a Coffee": "https://buymeacoffee.com",
-        "GitHub Sponsor": "https://github.com/sponsors",
-        "Patreon": "https://www.patreon.com/"
-    }
-}
+## Settings
+
+| Setting | Default | Description |
+|---|---|---|
+| Transcript language | `en` | Preferred language code for auto-fetched transcripts. |
+
+Separator rules are set per video from the ⚙ button in the widget toolbar.
+
+## Code block format
+
+The code block stores only the video identity:
+
+````markdown
+```youtube-highlights
+{"videoId": "XKSjCOKDtpk", "title": "Video title"}
+```
+````
+
+Highlights, annotations, separator rules, manual breaks and playback positions are stored in the plugin's `data.json`, keyed by video ID, so Obsidian Sync carries them. Cached transcripts live in `<plugin folder>/transcripts/<videoId>.json`.
+
+## Commands
+
+- **Insert video** asks for a YouTube URL (`watch?v=`, `youtu.be/`, `embed/`, `v/`) or an 11-character video ID and inserts a code block at the cursor.
+- **Convert to markdown** replaces the code block under the cursor (or the first in the note) with portable markdown. Highlights and annotations are sorted by time, and manual breaks become blank lines:
+
+  ```markdown
+  ## [Video title](https://www.youtube.com/watch?v=ID)
+
+  > [MM:SS](https://www.youtube.com/watch?v=ID&t=S) ==highlighted text==
+  > [MM:SS](https://www.youtube.com/watch?v=ID&t=S) annotation text
+  ```
+
+## Web Clipper setup
+
+[`clipper-template-fixed.json`](clipper-template-fixed.json) is an [Obsidian Web Clipper](https://obsidian.md/clipper) template. Import it in the Web Clipper settings. On `youtube.com/watch`, `m.youtube.com/watch` and `youtu.be/` pages it creates a note in `Reference/Videos` named after the video, with a `youtube-highlights` code block and the properties `aliases`, `source`, `author`, `cast`, `image` (thumbnail), `published`, `created` and `tags: video`. It reads the page's Open Graph tags; the older `clipper-template.json` reads schema.org data instead.
+
+## Obsidian Publish
+
+On a Publish site with a custom domain, a separate `publish.js` renders a read-only view: player, progress bar and the list of highlights and annotations. When you leave a note whose widget changed, the plugin writes a compact `publish` key with that data into the code block; an orange dot in the widget shows pending changes.
+
+```bash
+npm run build:publish   # builds publish.js
+npm run deploy:css      # merges the widget CSS into the vault's publish.css (set VAULT_PATH)
 ```
 
-## API Documentation
+Copy `publish.js` to the vault root and publish both files.
 
-See https://docs.obsidian.md
+## Development
+
+```bash
+npm run dev     # esbuild watch mode
+npm run build   # type check and production build
+npm run lint    # eslint
+```
+
+See [ARCHITECTURE.md](ARCHITECTURE.md) for the module map, data flow and design decisions.
+
+## License
+
+[0-BSD](LICENSE).
